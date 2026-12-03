@@ -1,4 +1,5 @@
 import os
+import sys
 import subprocess
 import time
 from command import *  
@@ -11,7 +12,7 @@ os.environ.pop("DISPLAY", None)
 env_vars = os.environ.copy()
 
 # Start the Flask server from db.py using subprocess
-flask_process = subprocess.Popen(["python", "db.py"])
+flask_process = subprocess.Popen([sys.executable, "db.py"])
 
 # Wait for a few seconds to ensure the Flask server has started
 time.sleep(1)  # adjust this sleep time depending on server's startup time
@@ -20,4 +21,4 @@ time.sleep(1)  # adjust this sleep time depending on server's startup time
 ClickOnMicSound()
 
 # Now open the UI in the browser (Flask UI on localhost:5000)
-os.system('start msedge "http://127.0.0.1:5000"') 
+os.system('start msedge --app="http://127.0.0.1:5000"')

@@ -71,4 +71,4 @@ def delete_face_samples(path):
     print(f"🧹 Deleted {count} face samples from {path}")
 
 # Uncomment this to test
-trainFaceSamples()
+# trainFaceSamples()

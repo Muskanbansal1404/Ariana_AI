@@ -10,6 +10,7 @@ import google.generativeai as genai
 from engine.auth import recognize
 from engine.auth import sample
 from engine.auth import trainer
+from google.api_core.exceptions import ResourceExhausted
 import threading
 
 API_KEY = os.getenv("Google_Gemini_API_Key")
@@ -18,13 +19,14 @@ API_KEY = os.getenv("Google_Gemini_API_Key")
 if API_KEY is None:
     raise ValueError("Google_Gemini_API_Key environment variable is not set.")
 
+
 chatstr = ""
+
 def chat(text):
     global chatstr
-    genai.configure(api_key = API_KEY)
-    chatstr += f"{text}\n"
 
-    # Create the model
+    genai.configure(api_key=API_KEY)
+
     generation_config = {
         "temperature": 0.5,
         "top_p": 0.85,
@@ -34,49 +36,77 @@ def chat(text):
     }
 
     model = genai.GenerativeModel(
-        model_name="gemini-1.5-flash",
+        model_name="gemini-3.8-flash",
         generation_config=generation_config,
     )
 
-    chat_session = model.start_chat(
-        history=[]
-    )
+    chat_session = model.start_chat(history=[])
 
-    response = chat_session.send_message(chatstr)
+    try:
+        response = chat_session.send_message(chatstr + f"{text}\n")
 
-    eel.DisplayMessage(response.text)
-    speak(response.text)
-    chatstr += f"{response.text}"
-    return response
+        chatstr += f"{text}\n{response.text}\n"
+
+        eel.DisplayMessage(response.text)
+        speak(response.text)
+
+        return response
+
+    except ResourceExhausted:
+        message = "Sorry, my AI service has reached its daily limit. Please try again later."
+        print(message)
+        eel.DisplayMessage(message)
+        speak(message)
+        return None
+
+    except Exception as e:
+        message = "Sorry, something went wrong while connecting to my AI service."
+        print(f"Gemini API Error: {e}")
+        eel.DisplayMessage(message)
+        speak(message)
+        return None
+
 
 def ai(prompt):
-    genai.configure(api_key = API_KEY)
-    word = f"Ariana Response For Prompt: {''.join(prompt.split('intelligence')[1:]).strip()}\n **********************\n\n"
+    genai.configure(api_key=API_KEY)
 
-    # Create the model
-    generation_config = {
-        "temperature": 1,
-        "top_p": 0.95,
-        "top_k": 64,
-        "max_output_tokens": 8192,
-        "response_mime_type": "text/plain",
-    }
+    try:
+        generation_config = {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": 64,
+            "max_output_tokens": 8192,
+            "response_mime_type": "text/plain",
+        }
 
-    model = genai.GenerativeModel(
-        model_name="gemini-1.5-flash",
-        generation_config=generation_config,
-    )
+        model = genai.GenerativeModel(
+            model_name="gemini-3.8-flash",
+            generation_config=generation_config,
+        )
 
-    chat_session = model.start_chat(
-        history=[]
-    )
+        chat_session = model.start_chat(history=[])
 
-    response = chat_session.send_message(prompt)
+        response = chat_session.send_message(prompt)
 
-    eel.DisplayMessage(response.text)
-    speak("OK Sir")
-    print(response.text)
-    word += response.text
+        eel.DisplayMessage(response.text)
+        speak("OK Sir")
+        print(response.text)
+
+        return response.text
+
+    except ResourceExhausted:
+        message = "Sorry, my AI service has reached its daily limit. Please try again later."
+        print(message)
+        eel.DisplayMessage(message)
+        speak(message)
+        return None
+
+    except Exception as e:
+        message = "Sorry, something went wrong while connecting to my AI service."
+        print(f"Gemini API Error: {e}")
+        eel.DisplayMessage(message)
+        speak(message)
+        return None
     
 #playing sound function when we click on mic
 @eel.expose
@@ -188,9 +218,13 @@ def back():
     
 #Function For Controlling And Processing All type of Work
 @eel.expose    
-def main():
+def main(message=None):
     global running
     stop_event.clear()  # Clear the event to allow the loop to run again
+    if message:
+        eel.DisplayMessage("Chatting...")
+        chat(message)
+        return
     
     try:
         eel.DisplayMessage("Hello")
@@ -218,10 +252,10 @@ def main():
             else:
                 eel.DisplayMessage("Chatting...")
                 chat(text)
-    except :
-        print("Error")
+    except Exception as e:
+        print(f"Assistant Error: {e}")
+        eel.DisplayMessage("Something went wrong. Please try again.")
         
-
 # Run the main function in a separate thread
 @eel.expose
 def run_main():

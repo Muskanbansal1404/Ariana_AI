@@ -66,4 +66,4 @@ def AuthenticateFace():
     cv2.destroyAllWindows()
     return flag
 
-AuthenticateFace()
+# AuthenticateFace()

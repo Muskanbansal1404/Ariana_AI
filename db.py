@@ -1,5 +1,6 @@
 import os
 import eel
+from dotenv import load_dotenv
 from flask import Flask, request, render_template, redirect, session
 from pymongo import MongoClient
 import time
@@ -7,6 +8,9 @@ from threading import Thread
 from chat import *
 from command import *
 from werkzeug.security import generate_password_hash, check_password_hash
+
+# Load environment variables from .env file
+load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = "testing"
@@ -65,11 +69,11 @@ def login():
             
         if user and check_password_hash(user['password'], request.form['password']):
             # Kill the login window (using taskkill for Edge or your browser)
-            os.system("taskkill /F /IM msedge.exe") # Close the browser window
-             
-            # Start the Eel app for index.html page 
-            time.sleep(0.01)# Wait a bit to ensure the login page is closed
-            os.system('start msedge "http://localhost:8000/index.html"')
+            os.system("taskkill /F /IM msedge.exe")
+
+            time.sleep(0.5)
+
+            os.system('start msedge --app="http://localhost:8000/index.html"')
             eel.init('static')  # Path to your static folder
             eel_thread = Thread(target=run_eel)
             eel_thread.start()

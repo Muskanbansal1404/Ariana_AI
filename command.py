@@ -6,6 +6,8 @@ import time
 import eel
 import sys
 import os
+from dotenv import load_dotenv
+load_dotenv()
 import google.generativeai as genai
 from engine.auth import recognize
 from engine.auth import sample
